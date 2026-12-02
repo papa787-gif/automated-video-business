@@ -1,17 +1,15 @@
-name: Pixel Story Business V4
+name: Pixel Story Business V5
 on:
   workflow_dispatch:
-  schedule:
-    - cron: '17 14,23 * * *'
 permissions:
   contents: read
 concurrency:
-  group: pixel-story-v4
+  group: pixel-story-v5
   cancel-in-progress: false
 jobs:
   create-video:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -21,12 +19,12 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg espeak-ng fonts-dejavu-core
-          python -m pip install Pillow==11.3.0
+          python -m pip install Pillow==11.3.0 edge-tts
       - name: Generate story
         run: python story.py
       - uses: actions/upload-artifact@v4
         with:
-          name: pixel-story-v4
+          name: pixel-story-v5
           path: output/
           retention-days: 3
           if-no-files-found: error
