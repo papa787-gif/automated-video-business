@@ -1,10 +1,10 @@
-name: Pixel Story Business V5
+name: Pixel Story Business V6
 on:
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: pixel-story-v5
+  group: pixel-story-v6
   cancel-in-progress: false
 jobs:
   create-video:
@@ -24,7 +24,7 @@ jobs:
         run: python story.py
       - uses: actions/upload-artifact@v4
         with:
-          name: pixel-story-v5
+          name: pixel-story-v6
           path: output/
           retention-days: 3
           if-no-files-found: error
