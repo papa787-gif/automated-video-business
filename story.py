@@ -13,7 +13,7 @@ plots=[
 ('Le numéro effacé', 'Ton maillot disparaît avant la sélection régionale. Tu crois que ton rival te joue un mauvais tour. Pourtant, il te propose immédiatement son maillot de secours.', 'Tu découvres que le responsable du matériel a simplement mélangé les sacs. Tu réalises que tu as accusé ton rival sans aucune preuve.', 'Pendant la sélection, ton rival se retrouve coincé entre deux défenseurs. Tu changes de direction et lui offres une solution de passe. Le jeu devient soudain plus simple.', 'Le recruteur vous choisit tous les deux. Dans le vestiaire, tu présentes tes excuses. Ton rival sourit et te propose de revenir vous entraîner ensemble demain.'),
 ('La finale sous la pluie', 'Ton équipe doit jouer une finale en extérieur. La pluie commence et le ballon devient difficile à contrôler. Ton capitaine veut absolument continuer comme prévu.', 'Tu proposes de ralentir le jeu et de privilégier les passes courtes. Le coach te demande de montrer aux autres comment vous déplacer sans perdre vos appuis.', 'À deux minutes de la fin, vous êtes toujours derrière. Un coéquipier rate un tir facile et baisse la tête. Tu lui rappelles que le match continue.', 'Sur la dernière possession, ce même joueur trouve un partenaire démarqué. Le panier vous donne la victoire. Tu comprends que la confiance vaut parfois plus que le talent.')]
 title,a,b,c,e=R.choice(plots)
-scenes=[('room',f'Tu incarnes {name}, numéro {num}. Tu pensais que cette saison allait être comme les autres. Mais une seule décision va changer ton avenir.'),('street',a),('court',b),('room','Le soir, tu notes trois objectifs dans ton carnet. Écouter les autres, garder ton calme et ne jamais abandonner un coéquipier. Demain, tu veux transformer ces mots en actes.'),('arena',c),('arena',e),('court','Après le match, tu restes quelques minutes sur le terrain. Les gradins se vident et tu repenses à tout ce que tu as appris. Le score ne raconte pas toute ton histoire.'),('street','Si tu étais à sa place, aurais-tu pris la même décision ? Imagine la suite de cette aventure. Le prochain chapitre commence avec un nouveau défi.')]
+scenes=[('room',f'{title}. Tu incarnes {name}, numéro {num}. Ce soir, tu vas devoir choisir entre ta propre gloire et le destin de ton équipe.'),('street',a),('court',b),('room','Le soir, tu notes trois objectifs dans ton carnet. Écouter les autres, garder ton calme et ne jamais abandonner un coéquipier. Demain, tu veux transformer ces mots en actes.'),('arena',c),('arena',e),('court','Après le match, tu restes quelques minutes sur le terrain. Les gradins se vident et tu repenses à tout ce que tu as appris. Le score ne raconte pas toute ton histoire.'),('street',f'Le lendemain, {name} revient sur le terrain. Rien ne ressemble plus à la veille. Et toi, quel choix aurais-tu fait à sa place ?')]
 def background(kind):
  im=Image.new('RGB',(W,H)); d=ImageDraw.Draw(im); rng=random.Random(42)
  for y in range(H):
@@ -70,23 +70,52 @@ def ball(d,x,y):
  x=int(x); y=int(y); d.ellipse((x-7,y-7,x+7,y+7),fill='#e88b36',outline='#55392f',width=2); d.line((x-6,y,x+6,y),fill='#55392f'); d.arc((x-4,y-7,x+4,y+7),0,360,fill='#55392f')
 
 def render(kind,t,dur,words,idx):
- im=backs[kind].copy(); d=ImageDraw.Draw(im); p=t/dur; x=55+100*p; y=350
- if kind=='room': player(d,135,365,t,'idle',jersey,skin,num)
+ im=backs[kind].copy(); d=ImageDraw.Draw(im); p=t/dur
+ # Change framing within each scene, keeping the same character identity.
+ shot=min(2,int(p*3)); q=(p*3)%1
+ x=55+100*p; y=350
+ if kind=='room':
+  player(d,135,365,t,'idle',jersey,skin,num)
+  d.rectangle((25,300,65,324),fill='#263349',outline='#b9a17e'); d.text((45,312),'PLAN',font=f(9),anchor='mm',fill='#e8d6ae')
  else:
-  player(d,195,325,t,'idle','#527caa','#d4a07c',12); player(d,x,y,t,'shoot' if kind=='arena' and p>.65 else 'run',jersey,skin,num)
+  player(d,195,325,t,'run' if idx%2 else 'idle','#527caa','#d4a07c',12)
+  player(d,x,y,t,'shoot' if kind=='arena' and p>.65 else 'run',jersey,skin,num)
   if kind=='arena' and p>.65:
-   q=(p-.65)/.35; ball(d,x+20+(223-x-20)*q,y-60-145*q-65*math.sin(math.pi*q))
+   u=(p-.65)/.35; ball(d,x+20+(223-x-20)*u,y-60-145*u-65*math.sin(math.pi*u))
   else: ball(d,x+25,y-12-32*abs(math.sin(t*5)))
- d.rectangle((10,13,260,49),fill='#101a30',outline='#7185a3',width=1); d.text((18,19),f'{name.upper()}  /  #{num}',font=f(12),fill='#f8e6bd'); d.rectangle((18,36,251,41),fill='#34425b'); d.rectangle((18,36,18+int(233*(idx+p)/len(scenes)),41),fill='#6de0b2')
- d.rectangle((12,382,258,453),fill='#101a30',outline='#60718a',width=1)
- for j,line in enumerate(textwrap.wrap(words.upper(),width=25)[:3]): d.text((135,391+j*18),line,font=f(13),anchor='mt',fill='#ffd56c' if j==0 else '#ffffff',stroke_width=1,stroke_fill='#101a30')
- d.text((135,465),'FICTION ORIGINALE',font=f(8),anchor='mm',fill='#e5d6c0'); return im
+  if kind=='street':
+   for j in range(24):
+    xx=(j*37+int(t*23))%W; yy=(j*53+int(t*70))%H; d.line((xx,yy,xx-2,yy+5),fill='#8796ac')
+ # Close-up, medium and wide shots; preserve crisp pixels.
+ zoom=[1.05,1.65,1.22][shot]+0.08*q
+ cw=int(W/zoom); ch=int(H/zoom); cx=135 if kind=='room' else int(x+20)
+ left=max(0,min(W-cw,cx-cw//2)); top=max(0,min(H-ch,285-ch//2))
+ im=im.crop((left,top,left+cw,top+ch)).resize((W,H),Image.Resampling.NEAREST)
+ d=ImageDraw.Draw(im)
+ # Cinematic letterbox and game HUD, with captions outside the action.
+ d.rectangle((0,0,W,65),fill='#101522'); d.rectangle((0,365,W,H),fill='#101522')
+ d.text((14,10),'BASKET STORIES',font=f(10),fill='#f4b85a'); d.text((256,10),f'CH. {idx+1:02d}',font=f(10),anchor='ra',fill='#a4b6cb')
+ d.text((14,26),f'{name.upper()}  /  #{num}',font=f(17),fill='#ffffff')
+ d.rectangle((14,52,256,55),fill='#34425b'); d.rectangle((14,52,14+int(242*(idx+p)/len(scenes)),55),fill='#f4b85a')
+ lines=[]; line=''
+ for word in words.upper().split():
+  trial=(line+' '+word).strip()
+  if f(16).getlength(trial)>238 and line: lines.append(line); line=word
+  else: line=trial
+ if line: lines.append(line)
+ for j,line in enumerate(lines): d.text((135,380+j*20),line,font=f(16),anchor='mt',fill='#ffd56c' if j==0 else '#ffffff',stroke_width=1,stroke_fill='#101522')
+ d.text((135,467),'FICTION ORIGINALE',font=f(8),anchor='mm',fill='#a4b6cb')
+ return im
 backs={k:background(k) for k,_ in scenes}
+if os.getenv('PREVIEW_ONLY')=='1':
+ for i,(kind,script) in enumerate(scenes):
+  render(kind,4,10,'Une décision change tout.',i).resize((540,960),Image.Resampling.NEAREST).save(OUT/f'preview-{i}.png')
+ raise SystemExit(0)
 voice=shutil.which('espeak-ng') or shutil.which('espeak')
 def run(args): sp.run(args,check=True)
 def duration(path): return float(sp.check_output(['ffprobe','-v','error','-show_entries','format=duration','-of','csv=p=0',str(path)]))
 def phrases(text):
- words=text.split(); groups=[]
+ words=text.replace(" ?","?").replace(" !","!").replace(" :",":").split(); groups=[]
  while words:
   n=min(6,len(words));
   if len(words)==n+1: n+=1
@@ -94,7 +123,7 @@ def phrases(text):
  return groups
 async def neural(text,path):
  import edge_tts
- await edge_tts.Communicate(text,'fr-FR-HenriNeural',rate='-5%').save(str(path))
+ await edge_tts.Communicate(text,'fr-FR-HenriNeural',rate='+0%').save(str(path))
 # Each phrase is synthesized separately, giving measured caption boundaries.
 with tempfile.TemporaryDirectory() as tmp:
  tmp=pathlib.Path(tmp); tracks=[]; timings=[]; mode='neural' if os.getenv('OFFLINE_VOICE')!='1' else 'offline'
